@@ -64,7 +64,10 @@ async function main(): Promise<void> {
 
   // 3. Connect as host; watch state.
   const host = ioc(BASE, { auth: { role: "host", code: CODE, hostToken: created.hostToken }, transports: ["websocket"] });
-  let state: PublicState | null = null;
+  // `null as …` (not `: … = null`) so flow analysis keeps the union type; it's
+  // reassigned only inside the socket callback below, which CFA can't see, so a
+  // plain `null` initializer narrows reads of `state` to `never`.
+  let state = null as PublicState | null;
   let trades = 0;
   host.on("session:state", (s: PublicState) => (state = s));
   host.on("trade:new", () => trades++);
