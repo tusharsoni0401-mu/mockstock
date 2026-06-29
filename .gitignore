@@ -15,3 +15,6 @@ graphify-out/
 # Python worker virtualenv + generated report bundles
 .venv/
 worker/reports/
+
+# Local deploy helper bundle (may hold pasted secrets — never commit)
+out/
