@@ -1,5 +1,27 @@
 import type { BookView } from "../types";
 import { fmt } from "../format";
+import { useFlash } from "../useFlash";
+
+function BookRow({
+  side,
+  priceCents,
+  quantity,
+  maxQty,
+}: {
+  side: "bid" | "ask";
+  priceCents: number;
+  quantity: number;
+  maxQty: number;
+}) {
+  const flash = useFlash(quantity); // highlight when size at this level changes
+  return (
+    <div className={`depth-row ${side} ${flash}`}>
+      <span className="bar" style={{ width: `${(quantity / maxQty) * 100}%` }} />
+      <span className="p">{fmt(priceCents)}</span>
+      <span className="q">{quantity}</span>
+    </div>
+  );
+}
 
 /**
  * Glass order book with depth bars. No fundamental-value reference — the student
@@ -24,22 +46,14 @@ export function DepthBook({ book }: { book: BookView }) {
           <h3 style={{ color: "#4be39b" }}>Bids</h3>
           {book.bids.length === 0 && <div className="depth-empty">no bids</div>}
           {book.bids.slice(0, 8).map((l) => (
-            <div className="depth-row bid" key={l.priceCents}>
-              <span className="bar" style={{ width: `${(l.quantity / maxQty) * 100}%` }} />
-              <span className="p">{fmt(l.priceCents)}</span>
-              <span className="q">{l.quantity}</span>
-            </div>
+            <BookRow key={l.priceCents} side="bid" priceCents={l.priceCents} quantity={l.quantity} maxQty={maxQty} />
           ))}
         </div>
         <div className="depth-side">
           <h3 style={{ color: "#ff6b6b" }}>Asks</h3>
           {book.asks.length === 0 && <div className="depth-empty">no asks</div>}
           {book.asks.slice(0, 8).map((l) => (
-            <div className="depth-row ask" key={l.priceCents}>
-              <span className="bar" style={{ width: `${(l.quantity / maxQty) * 100}%` }} />
-              <span className="p">{fmt(l.priceCents)}</span>
-              <span className="q">{l.quantity}</span>
-            </div>
+            <BookRow key={l.priceCents} side="ask" priceCents={l.priceCents} quantity={l.quantity} maxQty={maxQty} />
           ))}
         </div>
       </div>

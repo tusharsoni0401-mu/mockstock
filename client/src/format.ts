@@ -17,3 +17,17 @@ export function dollarsToCents(input: string): number | null {
 export function centsToDollarsInput(cents: number): string {
   return (cents / 100).toFixed(2);
 }
+
+/** Signed money for P&L: "+$1.20" / "-$0.40" / "$0.00". */
+export function fmtSigned(cents: number | null | undefined): string {
+  if (cents == null) return "—";
+  const sign = cents > 0 ? "+" : cents < 0 ? "-" : "";
+  return `${sign}$${(Math.abs(cents) / 100).toFixed(2)}`;
+}
+
+/** Signed percent from a fraction (0.032 -> "+3.2%"). */
+export function fmtPct(ratio: number | null | undefined): string {
+  if (ratio == null || !Number.isFinite(ratio)) return "—";
+  const sign = ratio > 0 ? "+" : "";
+  return `${sign}${(ratio * 100).toFixed(1)}%`;
+}

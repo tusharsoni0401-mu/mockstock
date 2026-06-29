@@ -77,7 +77,8 @@ export function LivePriceChart({ trades, height = 300 }: { trades: TickerEntry[]
             {last != null && (
               <g>
                 <circle className="pulse-halo" cx={x(n - 1)} cy={y(last)} r={10} fill={stroke} />
-                <circle cx={x(n - 1)} cy={y(last)} r={4} fill={stroke} />
+                {/* key changes per new trade so the ping animation restarts */}
+                <circle key={n} className="trade-ping" cx={x(n - 1)} cy={y(last)} r={4} fill={stroke} />
               </g>
             )}
           </>

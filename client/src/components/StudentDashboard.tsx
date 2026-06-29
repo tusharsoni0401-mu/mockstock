@@ -1,18 +1,27 @@
 import { useState } from "react";
 import { useSession } from "../useSession";
+import { useStudentVitals } from "../useStudentVitals";
+import { useFlash } from "../useFlash";
+import { haptic } from "../haptics";
 import type { Phase, SessionDescriptor, Side } from "../types";
 import { dollarsToCents, fmt, centsToDollarsInput } from "../format";
-import { Countdown } from "./PhaseBadge";
 import { LivePriceChart } from "./LivePriceChart";
 import { DepthBook } from "./DepthBook";
 import { PreTradingOverlay } from "./PreTradingOverlay";
+import { Odometer } from "./Odometer";
+import { PnLTicker } from "./PnLTicker";
+import { Toaster } from "./Toaster";
+import { RoundResultOverlay } from "./RoundResultOverlay";
+import { GameOverCelebration } from "./GameOverCelebration";
+import { UrgencyCountdown } from "./UrgencyCountdown";
+import { SettlingStepper } from "./SettlingStepper";
 
 function statusPill(phase: Phase | undefined, round: number, endsAt: number | null) {
   switch (phase) {
     case "TradingOpen":
       return (
         <span className="pill live">
-          <span className="dot" /> LIVE · <Countdown endsAt={endsAt} />
+          <span className="dot" /> LIVE · <UrgencyCountdown endsAt={endsAt} />
         </span>
       );
     case "PreTrading":
@@ -31,6 +40,8 @@ function statusPill(phase: Phase | undefined, round: number, endsAt: number | nu
   }
 }
 
+const MAX_CUPS = 14;
+
 export function StudentDashboard({
   desc,
   onLeave,
@@ -39,6 +50,7 @@ export function StudentDashboard({
   onLeave: () => void;
 }) {
   const s = useSession(desc);
+  const vitals = useStudentVitals(s);
   const [side, setSide] = useState<Side>("bid");
   const [priceStr, setPriceStr] = useState("");
   const [qtyStr, setQtyStr] = useState("1");
@@ -64,7 +76,14 @@ export function StudentDashboard({
   const positionValue = last != null && me ? me.assets * last : null;
   const equity = me ? me.cashCents + (last != null ? me.assets * last : 0) : null;
 
+  // Transient highlights when the student's OWN balances move. Equity is
+  // intentionally not flashed — it shifts on every market tick (mark-to-last),
+  // and the odometer count-up already conveys that motion without the noise.
+  const cashFlash = useFlash(me?.cashAvailableCents ?? null);
+  const posFlash = useFlash(me?.assets ?? null);
+
   function chooseSide(next: Side) {
+    haptic("tap");
     setSide(next);
     setFormErr(null);
     // Pro-style prefill with the best opposite quote to encourage real trading.
@@ -74,6 +93,7 @@ export function StudentDashboard({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    haptic("tap");
     setFormErr(null);
     setOkMsg(null);
     const cents = dollarsToCents(priceStr);
@@ -111,19 +131,28 @@ export function StudentDashboard({
   }
 
   const recent = [...ticker].slice(-22).reverse();
+  const cups = me ? Math.min(me.assets, MAX_CUPS) : 0;
+  const extraCups = me ? Math.max(0, me.assets - MAX_CUPS) : 0;
+  const gameOver = s.state?.phase === "GameOver" || s.state?.phase === "Liquidation";
 
   return (
     <div className="terminal">
       <div className="terminal-bg" />
       <PreTradingOverlay state={s.state} />
+      <RoundResultOverlay reveal={vitals.reveals[0] ?? null} onClose={vitals.ackReveal} />
+      <GameOverCelebration active={gameOver} vitals={vitals} />
+      <Toaster fills={vitals.fills} ackFill={vitals.ackFill} />
 
       <div className="glass term-top">
         <span className="brand">MockStock</span>
         <span className="code-chip">{desc.code}</span>
         {statusPill(s.state?.phase, s.state?.round ?? 0, s.state?.tradingEndsAt ?? null)}
+        <SettlingStepper phase={s.state?.phase} />
         {s.state && <span className="sub">Round {s.state.round || "—"} / {s.state.totalRounds}</span>}
         <div className="price-big">
-          <span className={`px ${up ? "up" : "down"}`}>{fmt(last)}</span>
+          <span className={`px ${up ? "up" : "down"}`}>
+            {last != null ? <Odometer value={last} format={fmt} /> : fmt(last)}
+          </span>
           {delta != null && (
             <span className={`delta ${up ? "up" : "down"}`}>
               {up ? "▲" : "▼"} {fmt(Math.abs(delta))}
@@ -162,25 +191,40 @@ export function StudentDashboard({
           <div className="glass glass-pad">
             <h2>Your Account</h2>
             <div className="metrics-row">
-              <div className="metric">
+              <div className={`metric ${cashFlash}`}>
                 <span className="k">Buying power</span>
-                <span className="v">{fmt(me?.cashAvailableCents)}</span>
+                <span className="v">
+                  {me ? <Odometer value={me.cashAvailableCents} format={fmt} /> : "—"}
+                </span>
                 <span className="sub">{fmt(me?.cashReservedCents)} on orders</span>
               </div>
-              <div className="metric">
+              <div className={`metric ${posFlash}`}>
                 <span className="k">Position</span>
                 <span className="v">{me?.assets ?? "—"} <span className="sub">cups</span></span>
                 <span className="sub">{positionValue != null ? `${fmt(positionValue)} @ last` : "—"}</span>
+                {me && me.assets > 0 && (
+                  <span className="cup-stack" aria-hidden="true">
+                    {Array.from({ length: cups }, (_, i) => (
+                      <span className="cup" key={i}>🥤</span>
+                    ))}
+                    {extraCups > 0 && <span className="sub">+{extraCups}</span>}
+                  </span>
+                )}
               </div>
               <div className="metric">
                 <span className="k">Equity</span>
-                <span className="v sm">{fmt(equity)}</span>
+                <span className="v sm">
+                  {equity != null ? <Odometer value={equity} format={fmt} /> : "—"}
+                </span>
                 <span className="sub">marked to last</span>
               </div>
             </div>
+            <div style={{ marginTop: 14, borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 12 }}>
+              <PnLTicker pnlCents={vitals.pnlCents} pnlPct={vitals.pnlPct} series={vitals.equitySeries} />
+            </div>
           </div>
 
-          <div className="glass glass-pad">
+          <div className="glass glass-pad order-first-mobile">
             <h2>Place Order</h2>
             {manualBroker ? (
               <div className="hint">
