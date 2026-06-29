@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.env
+.env.local
+*.log
+.DS_Store
+
+# Documents that may carry credentials (e.g. SUPABASE ACCESS TOKEN.docx)
+*.docx
+
+# Generated knowledge-graph / tooling output (not part of the app)
+graphify-out/
+
+# Python worker virtualenv + generated report bundles
+.venv/
+worker/reports/

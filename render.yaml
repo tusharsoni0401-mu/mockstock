@@ -1,0 +1,29 @@
+# Render Blueprint — single Docker web service (Node engine + Python worker).
+# Deploy: Render Dashboard → New → Blueprint → pick this repo. Then set the
+# `sync: false` secrets in the service's Environment tab before the first deploy.
+services:
+  - type: web
+    name: mockstock-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # NOTE: `free` sleeps after ~15 min idle → a cold start mid-class. For a live
+    # classroom session upgrade to `starter` (always-on) before teaching.
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production            # arms the MOCKSTOCK_TOKEN_SECRET guard in tokens.ts
+      - key: MOCKSTOCK_TOKEN_SECRET
+        sync: false                  # set in dashboard: fresh >=16 chars (openssl rand -base64 32)
+      - key: DATABASE_URL
+        sync: false                  # Supabase Session/Transaction pooler URI (with rotated password)
+      - key: CLIENT_ORIGIN
+        sync: false                  # the Vercel URL; consumed by the CORS lockdown (Phase E)
+
+    # Optional but recommended so generated report bundles survive restarts/redeploys
+    # (the in-memory job map is still lost on restart — see plan Phase E for the DB fix).
+    # disk:
+    #   name: mockstock-reports
+    #   mountPath: /app/worker/reports
+    #   sizeGB: 1

@@ -1,0 +1,36 @@
+{
+  "name": "mockstock-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MockStock authoritative realtime game engine (Phase 0 walking skeleton)",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "verify": "tsx src/scripts/verifyReplay.ts",
+    "verify:config": "tsx src/scripts/verifyConfig.ts",
+    "verify:recovery": "tsx src/scripts/verifyRecovery.ts",
+    "verify:broker": "tsx src/scripts/verifyBroker.ts",
+    "verify:db": "tsx src/scripts/verifyDb.ts",
+    "seed": "tsx src/scripts/seedGame.ts",
+    "play": "tsx src/scripts/demoPlay.ts",
+    "smoke": "tsx src/scripts/smokeSocket.ts",
+    "smoke:broker": "tsx src/scripts/smokeBroker.ts",
+    "smoke:report": "tsx src/scripts/smokeReport.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@types/pg": "^8.20.0",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "pg": "^8.22.0",
+    "socket.io": "^4.7.5",
+    "tsx": "^4.16.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.14.10",
+    "socket.io-client": "^4.7.5",
+    "typescript": "^5.5.4"
+  }
+}

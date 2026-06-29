@@ -1,0 +1,24 @@
+# Keep the build context small and secrets/host-built artifacts out of the image.
+# Node + Python deps are installed inside the image, so never copy local ones
+# (Windows-built node_modules / a Windows .venv would break the Linux runtime).
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/dist
+**/build
+**/*.log
+
+# Secrets — never bake into the image (env is provided by Render at runtime).
+**/.env
+**/.env.local
+*.docx
+
+# Not needed by the backend image.
+.git
+.gitignore
+graphify-out
+worker/reports
+client
+docs
+README.md
